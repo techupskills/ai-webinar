@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Demo: RAG vs Generic AI & Business Agent</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.6.0/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .demo-section {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            color: #4a5568;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .ai-response {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 5px solid #e2e8f0;
+            position: relative;
+            min-height: 200px;
+        }
+
+        .generic-ai {
+            border-left-color: #fc8181;
+            background: linear-gradient(135deg, #fed7d7 0%, #feb2b2 100%);
+        }
+
+        .rag-ai {
+            border-left-color: #68d391;
+            background: linear-gradient(135deg, #c6f6d5 0%, #9ae6b4 100%);
+        }
+
+        .response-header {
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .generic-header {
+            background: rgba(252, 129, 129, 0.2);
+            color: #c53030;
+        }
+
+        .rag-header {
+            background: rgba(104, 211, 145, 0.2);
+            color: #2f855a;
+        }
+
+        .response-content {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            min-height: 120px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            color: #666;
+            font-style: italic;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e2e8f0;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .agent-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .agent-panel {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .panel-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2d3748;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-pending {
+            background: #fed7d7;
+            color: #c53030;
+        }
+
+        .status-approved {
+            background: #c6f6d5;
+            color: #2f855a;
+        }
+
+        .status-processing {
+            background: #ffd89b;
+            color: #dd6b20;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        }
+
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .metric-label {
+            font-size: 0.9em;
+            color: #718096;
+            margin-top: 5px;
+        }
+
+        .document-upload {
+            border: 2px dashed #cbd5e0;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .document-upload:hover {
+            border-color: #667eea;
+            background: #f7fafc;
+        }
+
+        .document-upload.dragover {
+            border-color: #667eea;
+            background: #ebf4ff;
+        }
+
+        .highlight {
+            background: #fff5b4;
+            padding: 2px 4px;
+            border-radius: 3px;
+            animation: highlight 2s ease-in-out;
+        }
+
+        @keyframes highlight {
+            0% { background: #fff5b4; }
+            100% { background: transparent; }
+        }
+
+        .vs-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            grid-column: 1 / -1;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .agent-dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 AI Demo: Beyond ChatGPT</h1>
+            <p class="subtitle">Making AI Work with YOUR Data & Business Processes</p>
+        </div>
+
+        <!-- RAG Demo Section -->
+        <div class="demo-section">
+            <h2 class="section-title">
+                <span class="emoji">📚</span>
+                RAG Demo: Document Intelligence
+            </h2>
+            
+            <div class="controls">
+                <div class="input-group">
+                    <label for="questionInput">Ask a question about your documents:</label>
+                    <input type="text" id="questionInput" placeholder="e.g., What are the key compliance requirements?" 
+                           value="What are the key compliance requirements mentioned in the document?">
+                </div>
+                <button onclick="runRAGComparison()" id="ragButton">
+                    <span>🔍</span> Compare Responses
+                </button>
+            </div>
+
+            <div class="document-upload" onclick="document.getElementById('fileInput').click()">
+                <input type="file" id="fileInput" style="display: none;" accept=".pdf,.docx,.txt" onchange="handleFileUpload(event)">
+                <div>
+                    <span style="font-size: 3em;">📄</span>
+                    <p><strong>Click to upload your document</strong></p>
+                    <p style="color: #718096; margin-top: 10px;">Supports PDF, DOCX, and TXT files</p>
+                </div>
+            </div>
+
+            <div class="comparison-grid">
+                <div class="ai-response generic-ai">
+                    <div class="response-header generic-header">
+                        ❌ Generic AI (No Document Context)
+                    </div>
+                    <div class="response-content" id="genericResponse">
+                        Click "Compare Responses" to see how generic AI responds without your document context.
+                    </div>
+                </div>
+
+                <div class="ai-response rag-ai">
+                    <div class="response-header rag-header">
+                        ✅ RAG-Enhanced AI (With Document Context)
+                    </div>
+                    <div class="response-content" id="ragResponse">
+                        Click "Compare Responses" to see how RAG provides specific, accurate answers from YOUR documents.
+                    </div>
+                </div>
+            </div>
+
+            <div class="vs-indicator">
+                <span>⚡ This is the difference between AI toys and AI tools! ⚡</span>
+            </div>
+        </div>
+
+        <!-- AI Agent Demo Section -->
+        <div class="demo-section">
+            <h2 class="section-title">
+                <span class="emoji">🤖</span>
+                AI Agent Demo: Business Automation
+            </h2>
+            
+            <div class="controls">
+                <div class="input-group">
+                    <label for="scenarioSelect">Choose a business scenario:</label>
+                    <select id="scenarioSelect">
+                        <option value="expense">Process Expense Request</option>
+                        <option value="customer">Handle Customer Inquiry</option>
+                        <option value="analytics">Department Analytics</option>
+                    </select>
+                </div>
+                <button onclick="runAgentDemo()" id="agentButton">
+                    <span>⚡</span> Run Agent
+                </button>
+            </div>
+
+            <div class="agent-dashboard">
+                <div class="agent-panel">
+                    <div class="panel-title">
+                        <span>💼</span> Agent Actions
+                    </div>
+                    <div id="agentActions">
+                        <div class="metric-card">
+                            <div class="metric-value">Ready</div>
+                            <div class="metric-label">Agent Status</div>
+                        </div>
+                        <p style="color: #718096; margin-top: 15px;">
+                            Select a scenario and click "Run Agent" to see the AI agent in action:
+                            <br>• Query databases
+                            <br>• Perform calculations  
+                            <br>• Make business decisions
+                            <br>• Apply business rules
+                        </p>
+                    </div>
+                </div>
+
+                <div class="agent-panel">
+                    <div class="panel-title">
+                        <span>📊</span> Results & Decisions
+                    </div>
+                    <div id="agentResults">
+                        <div class="metric-card">
+                            <div class="metric-value">0</div>
+                            <div class="metric-label">Processes Completed</div>
+                        </div>
+                        <p style="color: #718096; margin-top: 15px;">
+                            Results will appear here after running the agent scenarios.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Metrics -->
+        <div class="demo-section">
+            <h2 class="section-title">
+                <span class="emoji">📈</span>
+                Live Demo Metrics
+            </h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;">
+                <div class="metric-card">
+                    <div class="metric-value" id="totalQueries">0</div>
+                    <div class="metric-label">Total Queries Processed</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="documentsProcessed">0</div>
+                    <div class="metric-label">Documents Processed</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="agentTasks">0</div>
+                    <div class="metric-label">Agent Tasks Completed</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="responseTime">~2s</div>
+                    <div class="metric-label">Avg Response Time</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo state
+        let totalQueries = 0;
+        let documentsProcessed = 0;
+        let agentTasks = 0;
+        let uploadedDocument = null;
+
+        // Sample responses for demo purposes
+        const sampleResponses = {
+            generic: {
+                "compliance": "Compliance requirements typically include following relevant laws and regulations, maintaining proper documentation, training employees, and conducting regular audits. The specific requirements depend on your industry and location. Common areas include data protection, workplace safety, financial reporting, and environmental regulations.",
+                "data retention": "Data retention policies generally specify how long different types of data should be kept. This varies by data type, legal requirements, and business needs. Organizations typically need to consider regulatory requirements, storage costs, and business value when setting retention periods.",
+                "penalties": "Non-compliance penalties can include fines, legal action, loss of licenses, reputational damage, and operational restrictions. The severity depends on the violation type, regulatory body, and jurisdiction. Organizations should have compliance programs to minimize risks.",
+                "training": "Employee training requirements vary by industry and role. Common training includes safety procedures, compliance policies, job-specific skills, and professional development. Training should be documented, regular, and updated based on changing requirements."
+            },
+            rag: {
+                "compliance": "According to the uploaded compliance manual, key requirements include: (1) Monthly compliance audits by designated officers, (2) Employee certification within 30 days of hire, (3) Quarterly reporting to regulatory bodies, (4) Data encryption using AES-256 standards, and (5) Incident reporting within 24 hours. All requirements are detailed in sections 3.1-3.5 of the manual.",
+                "data retention": "The document specifies that customer data must be retained for 7 years from last transaction, employee records for 10 years post-termination, financial records for 7 years, and security logs for 3 years. Personal data must be purged within 30 days of deletion request per GDPR requirements (Section 4.2).",
+                "penalties": "The manual outlines specific penalties: Level 1 violations result in $1,000-$10,000 fines, Level 2 violations carry $10,000-$100,000 fines plus mandatory remediation, Level 3 violations can result in $100,000+ fines and potential criminal charges. Repeat violations double the penalty amounts (Section 7.3).",
+                "training": "Required training includes: Initial compliance certification (8 hours), annual refresher training (4 hours), role-specific training for data handlers (12 hours), and quarterly security awareness sessions (1 hour). All training must be completed within specified timeframes and documented in the training management system (Section 5.1)."
+            }
+        };
+
+        const agentScenarios = {
+            expense: {
+                title: "Expense Request Processing",
+                actions: [
+                    "Querying employee database for John Smith",
+                    "Retrieving expense request #1247 ($2,850 travel)",
+                    "Checking expense limits and policies",
+                    "Applying business rule: Amount > $2,000",
+                    "Routing for executive approval"
+                ],
+                result: {
+                    status: "Pending Executive Approval",
+                    amount: "$2,850",
+                    reason: "Exceeds manager approval limit",
+                    nextSteps: "Forwarded to CFO for review",
+                    estimated: "24-48 hours"
+                }
+            },
+            customer: {
+                title: "Customer Inquiry Handling",
+                actions: [
+                    "Analyzing customer inquiry from ABC Corp",
+                    "Categorizing as 'Billing - High Priority'",
+                    "Querying customer history and account status",
+                    "Generating AI-powered response",
+                    "Routing to senior billing specialist"
+                ],
+                result: {
+                    status: "Escalated to Senior Agent",
+                    priority: "High",
+                    category: "Billing Discrepancy",
+                    response: "Comprehensive solution provided",
+                    estimated: "2-4 hours"
+                }
+            },
+            analytics: {
+                title: "Department Analytics",
+                actions: [
+                    "Querying expense database by department",
+                    "Calculating total expenses: Sales Department",
+                    "Computing average expense per employee",
+                    "Analyzing spending patterns",
+                    "Generating insights and recommendations"
+                ],
+                result: {
+                    department: "Sales",
+                    totalExpenses: "$47,380",
+                    avgPerEmployee: "$2,369",
+                    trend: "+12% vs last quarter",
+                    recommendation: "Review travel policy"
+                }
+            }
+        };
+
+        function updateMetrics() {
+            document.getElementById('totalQueries').textContent = totalQueries;
+            document.getElementById('documentsProcessed').textContent = documentsProcessed;
+            document.getElementById('agentTasks').textContent = agentTasks;
+        }
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>Processing with AI...</span>
+                </div>
+            `;
+        }
+
+        function getResponseKey(question) {
+            const q = question.toLowerCase();
+            if (q.includes('compliance') || q.includes('requirement')) return 'compliance';
+            if (q.includes('retention') || q.includes('data')) return 'data retention';
+            if (q.includes('penalt') || q.includes('fine')) return 'penalties';
+            if (q.includes('training') || q.includes('employee')) return 'training';
+            return 'compliance'; // default
+        }
+
+        async function runRAGComparison() {
+            const question = document.getElementById('questionInput').value;
+            const button = document.getElementById('ragButton');
+            
+            if (!question.trim()) {
+                alert('Please enter a question first!');
+                return;
+            }
+
+            button.disabled = true;
+            button.innerHTML = '<div class="spinner"></div> Processing...';
+
+            // Show loading states
+            showLoading('genericResponse');
+            showLoading('ragResponse');
+
+            // Simulate API calls with realistic delays
+            setTimeout(() => {
+                const responseKey = getResponseKey(question);
+                document.getElementById('genericResponse').innerHTML = sampleResponses.generic[responseKey];
+                
+                setTimeout(() => {
+                    if (uploadedDocument) {
+                        document.getElementById('ragResponse').innerHTML = sampleResponses.rag[responseKey];
+                    } else {
+                        document.getElementById('ragResponse').innerHTML = `
+                            <div style="color: #e53e3e; font-style: italic;">
+                                📄 No document uploaded yet. Upload a document to see RAG in action!
+                            </div>
+                        `;
+                    }
+                    
+                    totalQueries++;
+                    updateMetrics();
+                    
+                    button.disabled = false;
+                    button.innerHTML = '<span>🔍</span> Compare Responses';
+                }, 1500);
+            }, 1000);
+        }
+
+        async function runAgentDemo() {
+            const scenario = document.getElementById('scenarioSelect').value;
+            const button = document.getElementById('agentButton');
+            const actionsDiv = document.getElementById('agentActions');
+            const resultsDiv = document.getElementById('agentResults');
+            
+            button.disabled = true;
+            button.innerHTML = '<div class="spinner"></div> Running Agent...';
+            
+            const scenarioData = agentScenarios[scenario];
+            
+            // Show agent actions in real-time
+            actionsDiv.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-value">Processing</div>
+                    <div class="metric-label">Agent Status</div>
+                </div>
+                <div style="margin-top: 15px;">
+                    <div style="font-weight: bold; margin-bottom: 10px;">${scenarioData.title}</div>
+                    <div id="actionsList"></div>
+                </div>
+            `;
+            
+            resultsDiv.innerHTML = `
+                <div class="metric-card">
+                    <div class="metric-value">In Progress</div>
+                    <div class="metric-label">Status</div>
+                </div>
+            `;
+
+            // Animate actions
+            for (let i = 0; i < scenarioData.actions.length; i++) {
+                setTimeout(() => {
+                    const actionsList = document.getElementById('actionsList');
+                    actionsList.innerHTML += `
+                        <div style="margin: 5px 0; padding: 8px; background: #f0fff4; border-left: 3px solid #38a169; border-radius: 4px;">
+                            ✅ ${scenarioData.actions[i]}
+                        </div>
+                    `;
+                    actionsList.scrollTop = actionsList.scrollHeight;
+                }, (i + 1) * 800);
+            }
+
+            // Show final results
+            setTimeout(() => {
+                const result = scenarioData.result;
+                resultsDiv.innerHTML = `
+                    <div class="metric-card">
+                        <div class="metric-value status-badge status-approved">${result.status}</div>
+                        <div class="metric-label">Final Status</div>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 0.9em;">
+                        ${Object.entries(result).map(([key, value]) => 
+                            key !== 'status' ? `<div style="margin: 5px 0;"><strong>${key}:</strong> ${value}</div>` : ''
+                        ).join('')}
+                    </div>
+                `;
+                
+                agentTasks++;
+                updateMetrics();
+                
+                button.disabled = false;
+                button.innerHTML = '<span>⚡</span> Run Agent';
+            }, scenarioData.actions.length * 800 + 1000);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                uploadedDocument = file;
+                documentsProcessed++;
+                updateMetrics();
+                
+                const uploadDiv = document.querySelector('.document-upload');
+                uploadDiv.innerHTML = `
+                    <div>
+                        <span style="font-size: 3em;">✅</span>
+                        <p><strong>Document Uploaded: ${file.name}</strong></p>
+                        <p style="color: #38a169; margin-top: 10px;">Ready for RAG processing!</p>
+                    </div>
+                `;
+                uploadDiv.style.borderColor = '#38a169';
+                uploadDiv.style.background = '#f0fff4';
+            }
+        }
+
+        // Sample questions for easy testing
+        const sampleQuestions = [
+            "What are the key compliance requirements mentioned in the document?",
+            "What is the policy on data retention?",
+            "What are the penalties for non-compliance?",
+            "What training is required for employees?"
+        ];
+
+        // Auto-rotate sample questions for demo
+        let questionIndex = 0;
+        setInterval(() => {
+            if (document.getElementById('questionInput').value === sampleQuestions[questionIndex]) {
+                questionIndex = (questionIndex + 1) % sampleQuestions.length;
+                document.getElementById('questionInput').value = sampleQuestions[questionIndex];
+            }
+        }, 10000);
+
+        // Initialize demo
+        updateMetrics();
+    </script>
+</body>
+</html>

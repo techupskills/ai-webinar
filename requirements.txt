@@ -1,0 +1,25 @@
+# Core dependencies for RAG and AI Agent demos
+ollama>=0.3.0
+chromadb>=0.4.0
+sentence-transformers>=2.2.0
+torch>=2.0.0
+transformers>=4.30.0
+
+# Document processing
+PyPDF2>=3.0.0
+python-docx>=0.8.11
+
+# Database and utilities
+sqlite3
+pathlib2
+dataclasses-json>=0.5.9
+
+# Optional: For enhanced functionality
+numpy>=1.24.0
+pandas>=2.0.0
+requests>=2.31.0
+
+# Development dependencies
+pytest>=7.0.0
+black>=23.0.0
+flake8>=6.0.0
